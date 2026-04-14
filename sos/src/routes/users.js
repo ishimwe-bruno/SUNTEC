@@ -1,12 +1,13 @@
-import express from 'express'
-import { getAllUsers,singleUser,updateUser,deleteUser, createUser } from '../controller/users.js'
+import express from "express";
+import protect, { authorizeRoles } from "../middleware/auth.js";
+import { getAllUsers, singleUser, createUser, updateUser, deleteUser } from "../controller/users.js";
 
-const UserRooter = express.Router();
+const UserRouter = express.Router();
 
-UserRooter.get("/api/getAllusers", getAllUsers);
-UserRooter.get("/api/getSingleUser/:id", singleUser);
-UserRooter.put("/api/updateUser/:id", updateUser);
-UserRooter.post("/api/createUser", createUser);
-UserRooter.delete("/api/removeUser/:id", deleteUser);
+UserRouter.get("/api/users", protect, authorizeRoles("admin"), getAllUsers);
+UserRouter.get("/api/users/:id", protect, singleUser);
+UserRouter.post("/api/users", protect, authorizeRoles("admin"), createUser);
+UserRouter.put("/api/users/:id", protect, updateUser);
+UserRouter.delete("/api/users/:id", protect, authorizeRoles("admin"), deleteUser);
 
-export default UserRooter;
+export default UserRouter;

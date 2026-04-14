@@ -1,5 +1,3 @@
-import dotenv from "dotenv";
-dotenv.config({ path: "./.env" });
 import express from "express";
 import sequelize from "./sos/src/config/db.js";
 import "./sos/src/database/index.js";
@@ -21,7 +19,7 @@ const PORT = process.env.PORT || 5000;
 sequelize.authenticate()
   .then(() => {
     console.log("Database connected...");
-    return sequelize.sync();
+    return sequelize.sync({ alter: true, logging: false });
   })
   .then(() => {
     app.use(authRouter);

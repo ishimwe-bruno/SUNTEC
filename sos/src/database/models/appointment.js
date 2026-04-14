@@ -43,6 +43,10 @@ Appointment.init({
         type:DataTypes.TEXT,
         allowNull:true
     },
+    cancellationReason:{
+        type:DataTypes.TEXT,
+        allowNull:true
+    },
     createdAt:{
         type:DataTypes.DATE,
         allowNull:false

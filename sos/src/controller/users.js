@@ -1,63 +1,82 @@
 import User from "../database/models/users.js";
-import bcrypt from 'bcrypt';
+import bcrypt from "bcrypt";
 
-// Get all users
+// Admin: get all users
 export const getAllUsers = async (req, res) => {
     try {
-        const users = await User.findAll();
+        const users = await User.findAll({ attributes: { exclude: ["password", "resetToken", "resetTokenExpiry"] } });
         if (!users.length)
-            return res.status(404).json("there is no user in the system");
+            return res.status(404).json({ message: "No users found" });
         res.status(200).json(users);
     } catch (error) {
         res.status(500).json({ error: error.message });
     }
 };
 
-// Get single user
+// Admin or self: get single user
 export const singleUser = async (req, res) => {
     try {
-        const user = await User.findByPk(req.params.id);
+        const user = await User.findByPk(req.params.id, {
+            attributes: { exclude: ["password", "resetToken", "resetTokenExpiry"] },
+        });
         if (!user)
-            return res.status(404).json({ message: 'user not found' });
+            return res.status(404).json({ message: "User not found" });
+        if (req.user.role !== "admin" && req.user.id !== req.params.id)
+            return res.status(403).json({ message: "Forbidden" });
         res.status(200).json(user);
     } catch (error) {
         res.status(500).json({ error: error.message });
     }
 };
 
-// create user
+// Admin: create user
 export const createUser = async (req, res) => {
     try {
         const { password, ...userData } = req.body;
         const hashPassword = await bcrypt.hash(password, 10);
         const newUser = await User.create({ ...userData, password: hashPassword });
-        res.status(201).json(newUser);
+        const { password: _, ...result } = newUser.toJSON();
+        res.status(201).json(result);
     } catch (error) {
         res.status(500).json({ error: error.message });
     }
 };
 
-// update user
+// Admin or self: update user
 export const updateUser = async (req, res) => {
     try {
-        const findUser = await User.findByPk(req.params.id);
-        if (!findUser)
-            return res.status(404).json({ message: "user not found in the system" });
-        await findUser.update(req.body);
-        res.status(200).json(findUser);
+        if (req.user.role !== "admin" && req.user.id !== req.params.id)
+            return res.status(403).json({ message: "Forbidden" });
+
+        const user = await User.findByPk(req.params.id);
+        if (!user)
+            return res.status(404).json({ message: "User not found" });
+
+        // non-admins cannot change their own role or status
+        if (req.user.role !== "admin") {
+            delete req.body.role;
+            delete req.body.status;
+        }
+
+        if (req.body.password)
+            req.body.password = await bcrypt.hash(req.body.password, 10);
+
+        await user.update(req.body);
+        const { password, resetToken, resetTokenExpiry, ...result } = user.toJSON();
+        res.status(200).json(result);
     } catch (error) {
         res.status(500).json({ error: error.message });
     }
 };
 
-// delete user
+// Admin: delete user
 export const deleteUser = async (req, res) => {
     try {
-        const delUser = await User.findByPk(req.params.id);
-        if (!delUser)
-            return res.status(404).json("user not found");
-        await delUser.destroy();
-        res.status(200).json("user deleted successfully");
+        const user = await User.findByPk(req.params.id);
+        if (!user)
+            return res.status(404).json({ message: "User not found" });
+        await user.destroy();
+        res.status(200).json({ message: "User deleted successfully" });
     } catch (error) {
         res.status(500).json({ error: error.message });
     }

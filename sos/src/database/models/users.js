@@ -55,7 +55,15 @@ User.init({
         allowNull:true
     },
     emergency_contact:{
-          type:DataTypes.STRING,
+        type:DataTypes.STRING,
+        allowNull:true
+    },
+    resetToken:{
+        type:DataTypes.STRING,
+        allowNull:true
+    },
+    resetTokenExpiry:{
+        type:DataTypes.DATE,
         allowNull:true
     },
     createdAt:{
